@@ -6,6 +6,7 @@ from string import ascii_letters, digits
 import random
 from collections import OrderedDict
 from pathlib import Path
+import random
 
 
 from typing import Any, Generator, Iterable, TYPE_CHECKING
@@ -179,6 +180,119 @@ class MaxCache:
     def discard(self, key) -> None:
         """Remove element elem from the cache if it is present."""
         self._cache.pop(key, None)
+
+
+def _generate_cluster_status_data(
+    *,
+    cluster_count: int = 120,
+    shards_per_cluster: int = 16,
+    first_shard: int = 1,
+    offline_count: int = 0,
+    starting_count: int = 0,
+    online_count: int | None = None,
+    ping_range: tuple[int, int ] = (100, 600),
+    starting_percentage_range: tuple[int, int] = (1, 99),
+    online_shard_range: tuple[int, int] = (0, 0),
+    services=None,
+    seed=None,
+) -> list[dict[str, Any]]:
+    """
+    Used for testing purposes only.
+    Mimics the data received from the status page websocket.
+    """
+    rng = random.Random(seed)
+
+    if online_count is None:
+        online_count = (
+            cluster_count - offline_count - starting_count
+        )
+
+    counts = (offline_count, starting_count, online_count)
+
+    if any(count < 0 for count in counts):
+        raise ValueError("Cluster counts cannot be negative")
+
+    if sum(counts) != cluster_count:
+        raise ValueError(
+            "offline_count + starting_count + online_count "
+            "must equal cluster_count"
+        )
+
+    if not 1 <= starting_percentage_range[0] <= starting_percentage_range[1] <= 99:
+        raise ValueError("Invalid starting percentage range")
+
+    if not 0 <= online_shard_range[0] <= online_shard_range[1] <= shards_per_cluster:
+        raise ValueError("Invalid online shard range")
+
+    states = (
+        ["offline"] * offline_count
+        + ["starting"] * starting_count
+        + ["online"] * online_count
+    )
+
+    rng.shuffle(states)
+
+    clusters = []
+
+    cluster_index = 0
+
+    while cluster_index < cluster_count:
+        state = states[cluster_index]
+
+        if state == "offline":
+            percentage = 0
+            online_shards = 0
+
+        elif state == "starting":
+            percentage = rng.randint(*starting_percentage_range)
+            online_shards = rng.randint(*online_shard_range)
+
+        else:
+            percentage = 100
+            online_shards = rng.randint(*online_shard_range)
+
+        shard_start = first_shard + cluster_index * shards_per_cluster
+
+        clusters.append({
+            "shards": [
+                shard_start,
+                shard_start + shards_per_cluster - 1,
+            ],
+            "shardsStartedPercentage": percentage,
+            "onlineShardCount": online_shards,
+            "ping": rng.randint(*ping_range),
+            "state": state,
+        })
+
+        cluster_index += 1
+
+    result = [{
+        "name": "Main bot",
+        "clusters": clusters,
+    }]
+
+    if services is None:
+        services = [
+            {
+                "name": "Custom branded bots",
+                "smallBar": {
+                    "text": "Operational",
+                    "color": "green",
+                },
+                "bots": True,
+            },
+            {
+                "name": "Dashboard",
+                "smallBar": {
+                    "text": "Operational",
+                    "color": "green",
+                },
+            },
+        ]
+
+    result.extend(services)
+
+    return result
 
 
 def sql_to_dict(sql_results: list[tuple]) -> dict[str, Any]:

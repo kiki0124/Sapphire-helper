@@ -116,25 +116,6 @@ class StatusPage:
 
         return check_time_more_than(timestamp, self.threshold)
 
-
-    @property
-    def started_at(self) -> int:
-        """
-        Returns when a cluster was first detected as offline or starting.
-        Returns the earliest one.
-
-        Returns -1 if no clusters were detected as offline/starting.
-        """
-        if self.starting_since == 0 and self.offline_since == 0:
-            return -1
-
-        if self.starting_since == 0:
-            return self.offline_since
-        elif self.offline_since == 0:
-            return self.starting_since
-        else:
-            return min(self.starting_since, self.offline_since)
-
     @staticmethod
     def sort_clusters(clusters: list[Cluster], *, highest_ping: bool) -> list[Cluster]:
         """
@@ -421,7 +402,8 @@ class ClusterTracker(commands.Cog):
             accent_colour = discord.Colour.lighter_grey()
         container = ui.Container(accent_color=accent_colour)
 
-        header = f"## Clusters {state.value} <t:{self.cluster_tracker.started_at}:R> ([STATUS](https://sapph.xyz/status))"
+        since = self.cluster_tracker.offline_since if state is ClusterState.offline else self.cluster_tracker.starting_since
+        header = f"## Clusters {state.value} <t:{since}:R> ([STATUS](https://sapph.xyz/status))"
         container.add_item(ui.TextDisplay(header))
         container.add_item(ui.Separator())
         fmt = self.fmt_clusters(clusters, state.value) # type: ignore
@@ -439,9 +421,7 @@ class ClusterTracker(commands.Cog):
                 experts_channel = self.get_expert_channel() or notified_msg.channel
                 if experts_channel is None:
                     return
-
-                lasted_for = datetime.now(UTC) - datetime.fromtimestamp(self.cluster_tracker.started_at, UTC)
-                content = f"### All clusters are now online (Lasted `{self.format_timedelta(lasted_for)}`)"
+                content = f"### All clusters are now online!"
                 container = ui.Container(ui.TextDisplay(content), accent_color=discord.Color.green())
                 reference = discord.MessageReference(message_id=notified_msg.id, channel_id=notified_msg.channel.id,
                                                      fail_if_not_exists=False)
