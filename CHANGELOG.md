@@ -7,16 +7,11 @@ Dates in release headings use day/month/year. Issue and pull-request links provi
 ## Unreleased
 
 ### Added
-- Added hot reloading of specific extensions ([#104](https://github.com/kiki0124/Sapphire-helper/pull/104))
-- Removed all prefix commands except for sync ([#117](https://github.com/kiki0124/Sapphire-helper/issues/117))
-- Removed `/get_active_threads` command
-- Added tracking of dashboard ping ([#124](https://github.com/kiki0124/Sapphire-helper/issues/124))
 
 ### Fixed
 
 
 ### Notable Internal Changes
-- `pending_posts` and friends is renamed to `inactive_posts`
 
 
 ## [6.3](https://github.com/kiki0124/Sapphire-helper/compare/6.2...6.3) - 2/11/26
@@ -36,6 +31,13 @@ Dates in release headings use day/month/year. Issue and pull-request links provi
 - Improved ui and detection for sending automated *incomplete-post* messages.
 - Show who solved a *NDR* post in the response.
 - EPI now shows the issue that was resolved upon disabling it.
+- Added hot reloading of specific extensions ([#104](https://github.com/kiki0124/Sapphire-helper/pull/104))
+- Removed all prefix commands except for sync ([#117](https://github.com/kiki0124/Sapphire-helper/issues/117))
+- Removed `/get_active_threads` command
+- Added tracking of dashboard status ([#124](https://github.com/kiki0124/Sapphire-helper/issues/124))
+- Added tracking of starting clusters (([#126])(https://github.com/kiki0124/Sapphire-helper/issues/126))
+- Improved EPI disable (([#129])(https://github.com/kiki0124/Sapphire-helper/issues/129))
+- Reminders now only sent once if there is no reply from another user (([#132])(https://github.com/kiki0124/Sapphire-helper/issues/132))
 
 ### Fixed
 - Fixed `/unrelated` command not adding `not-solved` tag. ([#82](https://github.com/kiki0124/Sapphire-helper/issues/82))
@@ -44,6 +46,7 @@ Dates in release headings use day/month/year. Issue and pull-request links provi
 - Fixed RTDR owners being cleared and becoming unretrievable ([#93](https://github.com/kiki0124/Sapphire-helper/issues/93))
 - Fixed `not solved` tag not being added when using `/tag use` ([#114](https://github.com/kiki0124/Sapphire-helper/issues/114))
 - Fixed *Still need help* (*Cancel*) button not unsolving posts.
+- Fixed lock/unlock commands not restoring original permission overwrites.
 
 ### Notable Internal Changes
 - Removal of `members` (privileged) Intent ([#84](https://github.com/kiki0124/Sapphire-helper/issues/84))
@@ -53,6 +56,7 @@ Dates in release headings use day/month/year. Issue and pull-request links provi
 - (In response to ([#94](https://github.com/kiki0124/Sapphire-helper/issues/94))), `pending_posts` can now be restored even after cache clear.
 - Optimise regex searching for suggesting `/solved` command.
 - Custom Max Cache for `sent_cmd_suggestion_posts` and `incomplete_msg_posts` ([#111](https://github.com/kiki0124/Sapphire-helper/issues/111))
+- `pending_posts` and friends is renamed to `inactive_posts`
 
 
 ## 6.2 - 21/7/26

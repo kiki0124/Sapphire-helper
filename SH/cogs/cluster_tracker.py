@@ -54,6 +54,22 @@ class Cluster(NamedTuple):
         return self.state is ClusterState.starting
 
 
+class DashboardStatus(NamedTuple):
+    DASHBOARD_PING_THRESHOLD = 3
+
+    received_at: int
+    ping: float # in seconds
+    status_code: int # http status codes
+
+    def hit_threshold(self) -> bool:
+        """Whether th ping is more than set threshold"""
+        return self.ping > self.DASHBOARD_PING_THRESHOLD
+
+    def is_ok(self) -> bool:
+        """Whether the status code is a 200"""
+        return self.status_code == 200
+
+
 class StatusPage:
     """
     This helps to track clusters.
@@ -78,7 +94,7 @@ class StatusPage:
 
     __slots__ = ('threshold', 'offline_since', 'starting_since', 'notified_message',
                  'clusters', 'offline_clusters', 'starting_clusters',
-                 'cb_online', 'received_at', 'dashboard_ping')
+                 'cb_online', 'received_at', 'dashboard_status')
 
     def __init__(self, threshold: timedelta):
         self.threshold = threshold
@@ -91,7 +107,7 @@ class StatusPage:
         self.offline_clusters: list[Cluster] = []
         self.starting_clusters: list[Cluster] = []
 
-        self.dashboard_ping: tuple[int, float] = (0, 0)
+        self.dashboard_status: DashboardStatus = DashboardStatus(0, 0.0, 200)
         self.cb_online: bool = True
 
         self.received_at: datetime = datetime.now(UTC)
@@ -314,7 +330,6 @@ class Websocket:
 
 class ClusterTracker(commands.Cog):
     MAX_CLUSTERS_PER_MESSAGE = 12
-    DASHBOARD_PING_THRESHOLD = 3
 
     dashboard_ping_task: asyncio.Task[None]
 
@@ -389,10 +404,21 @@ class ClusterTracker(commands.Cog):
     def fmt_clusters(self, clusters: list[Cluster], state: Literal['offline', 'starting']) -> str:
         max_size = self.MAX_CLUSTERS_PER_MESSAGE
         clusters = clusters if len(clusters) < max_size else clusters[0:max_size]
-        if state == 'starting':
-            return "\n".join(f"- Cluster **{cluster.number}** (`{cluster.started_percent}%`  •  <t:{cluster.since}:R>)" for cluster in clusters)
+
+        # {' ' * (6 // len(str(cluster.number)))} is used for formatting
+        # why this, ...idk, I just tried many variations and this is the best in my opinion.
+        if state == "starting":
+            return "\n".join(
+                f"- Cluster **{cluster.number}**{' ' * (6 // len(str(cluster.number)))}"
+                f"(`{cluster.started_percent}%`  •  <t:{cluster.since}:R>)"
+                for cluster in clusters
+            )
         else:
-            return "\n".join(f"- Cluster **{cluster.number}** ({state}  •  <t:{cluster.since}:R>)" for cluster in clusters)
+            return "\n".join(
+                f"- Cluster **{cluster.number}**{' ' * (6 // len(str(cluster.number)))}"
+                f"({state}  •  <t:{cluster.since}:R>)"
+                for cluster in clusters
+            )
 
 
     def fmt_cluster_container(self, clusters: list[Cluster], state: ClusterState):
@@ -550,12 +576,14 @@ class ClusterTracker(commands.Cog):
             slow_container.add_item(ui.TextDisplay(fmt))
 
 
+            dashboard_status = self.cluster_tracker.dashboard_status
             db_cb_container = ui.Container(ui.TextDisplay("### Dashboard & CB"), ui.Separator())
-            if (self.cluster_tracker.dashboard_ping[1] > self.DASHBOARD_PING_THRESHOLD) or (not self.cluster_tracker.cb_online):
+            if (dashboard_status.hit_threshold()) or (not dashboard_status.is_ok()) or (not self.cluster_tracker.cb_online):
                 db_cb_container.accent_colour = discord.Colour.brand_red()
             else:
                 db_cb_container.accent_color = discord.Color.green()
-            fmt = f"- Dashboard: `{self.cluster_tracker.dashboard_ping[1] * 1000:.0f}ms` (<t:{self.cluster_tracker.dashboard_ping[0]}:R>)\n- CB Online: {self.format_state(self.cluster_tracker.cb_online)}"
+            fmt = (f"- Dashboard ({dashboard_status.status_code}): `{dashboard_status.ping * 1000:.0f}ms` (<t:{dashboard_status.received_at}:R>)"
+                   f"\n- CB Online: {self.format_state(self.cluster_tracker.cb_online)}")
             db_cb_container.add_item(ui.TextDisplay(fmt))
 
 
@@ -692,20 +720,14 @@ class ClusterTracker(commands.Cog):
                     start = perf_counter()
                     async with session.get("https://dashboard.sapph.xyz/") as res:
                         end = perf_counter()
-                        res.raise_for_status()
+                        status_code = res.status
 
                     new_ping = end - start
                     now = int(datetime.now(UTC).timestamp())
-                    self.cluster_tracker.dashboard_ping = (now, new_ping)
+                    self.cluster_tracker.dashboard_status = DashboardStatus(now, new_ping, status_code)
 
                 except asyncio.CancelledError:
                     raise
-
-                except aiohttp.ClientResponseError as e:
-                    if e.status == 502:
-                        await self.bot.send_log(ALERTS_THREAD_ID, content=f"An error occurred: {e}") # no pings for this
-                    else:
-                        await self.bot.send_unhandled_error(e)
 
                 except Exception as e:
                     await self.bot.send_unhandled_error(e)

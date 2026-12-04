@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Literal
-
 import discord
 from discord.ext import commands, tasks
 from discord import app_commands, ui
@@ -14,6 +12,10 @@ import time
 from aiocache import cached
 from datetime import datetime, UTC
 from traceback import print_exception
+
+from typing import Literal, TYPE_CHECKING
+if TYPE_CHECKING:
+    from .cogs.epi import EPI
 
 load_dotenv()
 
@@ -28,6 +30,8 @@ FEEDBACK_CHANNEL_ID = int(os.getenv("FEEDBACK_CHANNEL_ID"))
 COG_DIR = Path(__file__).parent / 'cogs'
 
 class SHBot(commands.Bot):
+    user: discord.User # to suppress type checkers
+
     def __init__(self) -> None:
         intents = discord.Intents.none()
         intents.message_content = True
@@ -265,7 +269,7 @@ bot = SHBot()
 
 async def perform_extension_action(action: Literal["load", "reload", "unload"], extension: str) -> None:
     if extension == "cogs.epi":
-        epi_cog = bot.get_cog("EPI")
+        epi_cog: EPI = bot.get_cog("EPI") # type: ignore
         if epi_cog and epi_cog.epi_data:
             raise ValueError("EPI mode is currently enabled, please disable it before configuring this extension!")
     await getattr(bot, f"{action}_extension")(extension)
