@@ -35,9 +35,9 @@ Dates in release headings use day/month/year. Issue and pull-request links provi
 - Removed all prefix commands except for sync ([#117](https://github.com/kiki0124/Sapphire-helper/issues/117))
 - Removed `/get_active_threads` command
 - Added tracking of dashboard status ([#124](https://github.com/kiki0124/Sapphire-helper/issues/124))
-- Added tracking of starting clusters (([#126])(https://github.com/kiki0124/Sapphire-helper/issues/126))
-- Improved EPI disable (([#129])(https://github.com/kiki0124/Sapphire-helper/issues/129))
-- Reminders now only sent once if there is no reply from another user (([#132])(https://github.com/kiki0124/Sapphire-helper/issues/132))
+- Added tracking of starting clusters ([#126](https://github.com/kiki0124/Sapphire-helper/issues/126))
+- Improved EPI disable ([#129](https://github.com/kiki0124/Sapphire-helper/issues/129))
+- Reminders now only sent once if there is no reply from another user ([#132](https://github.com/kiki0124/Sapphire-helper/issues/132))
 
 ### Fixed
 - Fixed `/unrelated` command not adding `not-solved` tag. ([#82](https://github.com/kiki0124/Sapphire-helper/issues/82))
