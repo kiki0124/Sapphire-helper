@@ -55,8 +55,7 @@ class SHBot(commands.Bot):
     async def setup_hook(self):
         unittest.main(test_functions, exit=False)
         await setup_db() # function that creates the db tables if they don't already exist
-        cog_dir = Path(__file__).parent / 'cogs'
-        for filename in os.listdir(cog_dir):
+        for filename in os.listdir(COG_DIR):
             if filename.endswith('.py'):
                 await self.load_extension(f"cogs.{filename[:-3]}")
                 print(f"Loaded extension {filename[:-3]}")
