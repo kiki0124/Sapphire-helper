@@ -11,11 +11,11 @@ if TYPE_CHECKING:
     from main import SHBot
 
 load_dotenv()
-GENERAL_CHANNEL_ID = int(os.getenv('GENERAL_CHANNEL_ID'))
+FEEDBACK_CHANNEL_ID = int(os.getenv("FEEDBACK_CHANNEL_ID"))
+SUPPORT_CHANNEL_ID = int(os.getenv("SUPPORT_CHANNEL_ID"))
+
 EXPERTS_ROLE_ID = int(os.getenv('EXPERTS_ROLE_ID'))
 MODERATORS_ROLE_ID = int(os.getenv('MODERATORS_ROLE_ID'))
-SUPPORT_CHANNEL_ID = int(os.getenv("SUPPORT_CHANNEL_ID"))
-ALERTS_THREAD_ID = int(os.getenv("ALERTS_THREAD_ID"))
 DEVELOPERS_ROLE_ID = int(os.getenv("DEVELOPERS_ROLE_ID"))
 
 
