@@ -14,7 +14,7 @@ Dates in release headings use day/month/year. Issue and pull-request links provi
 ### Notable Internal Changes
 
 
-## [6.3](https://github.com/kiki0124/Sapphire-helper/compare/6.2...6.3) - 2/11/26
+## [6.3](https://github.com/kiki0124/Sapphire-helper/compare/6.2...6.3) - 11/12/26
 
 ### Added
 - Reminders now ignore posts that are unanswered ([#83](https://github.com/kiki0124/Sapphire-helper/issues/83))
