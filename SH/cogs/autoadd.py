@@ -142,17 +142,13 @@ class AutoAdd(commands.Cog):
     async def message(self, message: discord.Message):
         if isinstance(message.channel, discord.Thread) and message.channel.parent_id == SUPPORT_CHANNEL_ID:
             if message.id == message.channel.id:
-                await self.on_thread_create(message.channel)
-            if message.channel.id not in self.sent_cmd_suggestion_posts:
-                await self.send_suggestion_message(message)
-            if message.id != message.channel.id:
+                await self.on_thread_create(message, message.channel)
+            else:
                 await self.replace_unanswered_tag(message)
+            	if message.channel.id not in self.sent_cmd_suggestion_posts:
+                	await self.send_suggestion_message(message)
 
-
-    async def maybe_send_incomplete_message(self, thread: discord.Thread) -> None:
-        starter_message = thread.starter_message
-        if not starter_message:
-            return
+    async def maybe_send_incomplete_message(self, starter_message: discord.Message, thread: discord.Thread) -> None:
         title_words = thread.name.split()
         starter_message_words = starter_message.content.split()
         if (
@@ -164,23 +160,23 @@ class AutoAdd(commands.Cog):
             self.bot.incomplete_msg_posts.add(thread.id)
 
 
-    async def on_thread_create(self, thread: discord.Thread):
+    async def on_thread_create(self, starter_message: discord.Message, thread: discord.Thread):
         tags = thread.applied_tags
         tags.append(thread.parent.get_tag(UNANSWERED_TAG_ID))
         action_id = generate_random_id()
         await thread.edit(applied_tags=tags, reason=f"ID: {action_id}. Auto-add unanswered tag to a new post.")
         await self.bot.send_log(ALERTS_THREAD_ID, action_id=action_id, post_mention=thread.mention, tags=tags, context="Auto add unanswered tag")
-        await self.maybe_send_incomplete_message(thread)
+        await self.maybe_send_incomplete_message(starter_message, thread)
 
     async def send_suggestion_message(self, message: discord.Message):
         if message.author.id == self.bot.user.id or message.author.id != self.bot.get_post_owner_id(message.channel):
             return
-        tags = message.channel._applied_tags
-        if SOLVED_TAG_ID not in tags and NEED_DEV_REVIEW_TAG_ID not in tags and message.id != message.channel.id: # if the message id == message channel id it means that its a starter message of a thread.
-            if SOLVED_POSITIVE_PATTERN.search(message.content) is None or SOLVED_NEGATIVE_PATTERN.search(message.content) is not None:
-                return
-            await message.reply(content=f"-# <:tree_corner:1272886415558049893>Command suggestion: </solved:{await self.bot.get_solved_id()}>")
-            self.sent_cmd_suggestion_posts.add(message.channel.id)
+        if any(tag_id in message.channel._applied_tags for tag_id in (SOLVED_TAG_ID, NEED_DEV_REVIEW_TAG_ID, UNANSWERED_TAG_ID)):
+            return
+        if SOLVED_POSITIVE_PATTERN.search(message.content) is None or SOLVED_NEGATIVE_PATTERN.search(message.content) is not None:
+            return
+        await message.reply(content=f"-# <:tree_corner:1272886415558049893>Command suggestion: </solved:{await self.bot.get_solved_id()}>")
+        self.sent_cmd_suggestion_posts.add(message.channel.id)
 
     async def replace_unanswered_tag(self, message: discord.Message):
         if UNANSWERED_TAG_ID not in message.channel._applied_tags or message.author.id == self.bot.user.id:
