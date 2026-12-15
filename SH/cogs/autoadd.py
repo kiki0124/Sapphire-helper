@@ -144,9 +144,9 @@ class AutoAdd(commands.Cog):
             if message.id == message.channel.id:
                 await self.on_thread_create(message, message.channel)
             else:
-                await self.replace_unanswered_tag(message)
+                await self.maybe_replace_unanswered_tag(message)
                 if message.channel.id not in self.sent_cmd_suggestion_posts:
-                    await self.send_suggestion_message(message)
+                    await self.maybe_suggest_solved_cmd(message)
 
     async def maybe_send_incomplete_message(self, starter_message: discord.Message, thread: discord.Thread) -> None:
         title_words = thread.name.split()
@@ -168,7 +168,7 @@ class AutoAdd(commands.Cog):
         await self.bot.send_log(ALERTS_THREAD_ID, action_id=action_id, post_mention=thread.mention, tags=tags, context="Auto add unanswered tag")
         await self.maybe_send_incomplete_message(starter_message, thread)
 
-    async def send_suggestion_message(self, message: discord.Message):
+    async def maybe_suggest_solved_cmd(self, message: discord.Message):
         if message.author.id == self.bot.user.id or message.author.id != self.bot.get_post_owner_id(message.channel):
             return
         if any(tag_id in message.channel._applied_tags for tag_id in (SOLVED_TAG_ID, NEED_DEV_REVIEW_TAG_ID, UNANSWERED_TAG_ID)):
@@ -178,7 +178,7 @@ class AutoAdd(commands.Cog):
         await message.reply(content=f"-# <:tree_corner:1272886415558049893>Command suggestion: </solved:{await self.bot.get_solved_id()}>")
         self.sent_cmd_suggestion_posts.add(message.channel.id)
 
-    async def replace_unanswered_tag(self, message: discord.Message):
+    async def maybe_replace_unanswered_tag(self, message: discord.Message):
         if UNANSWERED_TAG_ID not in message.channel._applied_tags or message.author.id == self.bot.user.id:
             return
         applied_tags = message.channel.applied_tags
