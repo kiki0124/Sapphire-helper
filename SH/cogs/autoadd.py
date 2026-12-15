@@ -145,8 +145,8 @@ class AutoAdd(commands.Cog):
                 await self.on_thread_create(message, message.channel)
             else:
                 await self.replace_unanswered_tag(message)
-            	if message.channel.id not in self.sent_cmd_suggestion_posts:
-                	await self.send_suggestion_message(message)
+                if message.channel.id not in self.sent_cmd_suggestion_posts:
+                    await self.send_suggestion_message(message)
 
     async def maybe_send_incomplete_message(self, starter_message: discord.Message, thread: discord.Thread) -> None:
         title_words = thread.name.split()
