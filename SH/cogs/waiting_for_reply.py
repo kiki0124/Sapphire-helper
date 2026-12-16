@@ -36,7 +36,7 @@ class waiting_for_reply(commands.Cog):
             applied_tags.append(wfr)
             await post.edit(applied_tags=applied_tags, reason=f"ID: {action_id}. Waiting for reply system")
             await self.bot.send_log(ALERTS_THREAD_ID, action_id=action_id, post_mention=post.mention, tags=applied_tags, context="Add Waiting for reply")
-            self.posts.pop(post.id)
+        self.posts.pop(post.id, None)
 
     @commands.Cog.listener('on_message')
     async def add_remove_waiting_for_reply(self, message: discord.Message):
@@ -58,7 +58,7 @@ class waiting_for_reply(commands.Cog):
                 self.posts[channel_id] = task
             elif not message_author_is_owner and channel_id in self.posts:
                 self.posts[channel_id].cancel()
-                self.posts.pop(channel_id)
+                del self.posts[channel_id]
         elif not message_author_is_owner:
             action_id = generate_random_id()
             tags = message.channel.applied_tags
