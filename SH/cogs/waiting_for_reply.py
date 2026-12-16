@@ -26,8 +26,9 @@ class waiting_for_reply(commands.Cog):
         self.posts: dict[int, asyncio.Task] = {}
 
     async def add_waiting_tag(self, post: discord.Thread) -> None:
-        wfr = post.parent.get_tag(WAITING_FOR_REPLY_TAG_ID)
         await asyncio.sleep(600) # wait for 10 minutes to prevent rate limits
+
+        wfr = post.parent.get_tag(WAITING_FOR_REPLY_TAG_ID)
         refreshed_post = self.bot.get_channel(post.id) or await self.bot.fetch_channel(post.id)
         applied_tags = refreshed_post.applied_tags
         if SOLVED_TAG_ID not in refreshed_post._applied_tags and NEED_DEV_REVIEW_TAG_ID not in refreshed_post._applied_tags and not refreshed_post.archived and not refreshed_post.locked:
@@ -44,12 +45,13 @@ class waiting_for_reply(commands.Cog):
             return
 
         support = message.channel.parent
-        wfr = support.get_tag(WAITING_FOR_REPLY_TAG_ID)
         applied_tags = message.channel._applied_tags
+        if message.id == message.channel.id or any(tag_id in applied_tags for tag_id in (NEED_DEV_REVIEW_TAG_ID, UNANSWERED_TAG_ID, NEED_DEV_REVIEW_TAG_ID)):
+            return
+
+        wfr = support.get_tag(WAITING_FOR_REPLY_TAG_ID)
         message_author_is_owner = message.author.id == self.bot.get_post_owner_id(message.channel)
         has_wfr = WAITING_FOR_REPLY_TAG_ID in applied_tags
-        if message.id == message.channel.id or NEED_DEV_REVIEW_TAG_ID in applied_tags or UNANSWERED_TAG_ID in applied_tags or SOLVED_TAG_ID in applied_tags:
-            return
         if not has_wfr:
             if message_author_is_owner and channel_id not in self.posts:
                 task = asyncio.create_task(self.add_waiting_tag(post=message.channel))

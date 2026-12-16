@@ -143,10 +143,11 @@ class AutoAdd(commands.Cog):
         if isinstance(message.channel, discord.Thread) and message.channel.parent_id == SUPPORT_CHANNEL_ID:
             if message.id == message.channel.id:
                 await self.on_thread_create(message, message.channel)
-            else:
+            elif message.author.id != self.bot.user.id:
                 await self.maybe_replace_unanswered_tag(message)
                 if message.channel.id not in self.sent_cmd_suggestion_posts:
                     await self.maybe_suggest_solved_cmd(message)
+
 
     async def maybe_send_incomplete_message(self, starter_message: discord.Message, thread: discord.Thread) -> None:
         title_words = thread.name.split()
@@ -159,7 +160,6 @@ class AutoAdd(commands.Cog):
             await starter_message.reply(view=MoreInfoView(), mention_author=True)
             self.bot.incomplete_msg_posts.add(thread.id)
 
-
     async def on_thread_create(self, starter_message: discord.Message, thread: discord.Thread):
         tags = thread.applied_tags
         tags.append(thread.parent.get_tag(UNANSWERED_TAG_ID))
@@ -168,8 +168,9 @@ class AutoAdd(commands.Cog):
         await self.bot.send_log(ALERTS_THREAD_ID, action_id=action_id, post_mention=thread.mention, tags=tags, context="Auto add unanswered tag")
         await self.maybe_send_incomplete_message(starter_message, thread)
 
+
     async def maybe_suggest_solved_cmd(self, message: discord.Message):
-        if message.author.id == self.bot.user.id or message.author.id != self.bot.get_post_owner_id(message.channel):
+        if message.author.id != self.bot.get_post_owner_id(message.channel):
             return
         if any(tag_id in message.channel._applied_tags for tag_id in (SOLVED_TAG_ID, NEED_DEV_REVIEW_TAG_ID, UNANSWERED_TAG_ID)):
             return
@@ -178,22 +179,21 @@ class AutoAdd(commands.Cog):
         await message.reply(content=f"-# <:tree_corner:1272886415558049893>Command suggestion: </solved:{await self.bot.get_solved_id()}>")
         self.sent_cmd_suggestion_posts.add(message.channel.id)
 
+
     async def maybe_replace_unanswered_tag(self, message: discord.Message):
-        if UNANSWERED_TAG_ID not in message.channel._applied_tags or message.author.id == self.bot.user.id:
+        if message.author.id == self.bot.get_post_owner_id(message.channel) or UNANSWERED_TAG_ID not in message.channel._applied_tags:
             return
         applied_tags = message.channel.applied_tags
-        owner_id = self.bot.get_post_owner_id(message.channel)
-        if message.author.id != owner_id:
-            tags = [message.channel.parent.get_tag(NOT_SOLVED_TAG_ID)]
-            cb = message.channel.parent.get_tag(CUSTOM_BRANDING_TAG_ID)
-            appeal = message.channel.parent.get_tag(APPEAL_GG_TAG_ID)
-            if cb in applied_tags: 
-                tags.append(cb)
-            if appeal in applied_tags:
-                tags.append(appeal)
-            action_id = generate_random_id()
-            await message.channel.edit(applied_tags=tags, reason=f"ID: {action_id}. Auto-remove unanswered tag and replace with not solved tag")
-            await self.bot.send_log(ALERTS_THREAD_ID, action_id=action_id, post_mention=message.channel.mention, tags=tags, context="Replace unanswered tag with not solved")
+        tags = [message.channel.parent.get_tag(NOT_SOLVED_TAG_ID)]
+        cb = message.channel.parent.get_tag(CUSTOM_BRANDING_TAG_ID)
+        appeal = message.channel.parent.get_tag(APPEAL_GG_TAG_ID)
+        if cb in applied_tags: 
+            tags.append(cb)
+        if appeal in applied_tags:
+            tags.append(appeal)
+        action_id = generate_random_id()
+        await message.channel.edit(applied_tags=tags, reason=f"ID: {action_id}. Auto-remove unanswered tag and replace with not solved tag")
+        await self.bot.send_log(ALERTS_THREAD_ID, action_id=action_id, post_mention=message.channel.mention, tags=tags, context="Replace unanswered tag with not solved")
 
     @commands.Cog.listener('on_raw_message_delete')
     async def suggest_close_on_starter_msg_delete(self, payload: discord.RawMessageDeleteEvent):
