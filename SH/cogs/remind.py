@@ -176,7 +176,7 @@ class Reminders(commands.Cog):
                     continue
                 for child in component.children:
                     if isinstance(child, discord.TextDisplay) and "it seems like your last message was sent more than" in child.content:
-                        self.bot.add_to_reminder_caches(post.id, timestamp=int(last_message.created_at.timestamp()))
+                        self.bot.add_to_reminder_caches(post.id, message_id=last_message.id)
                         break
 
     def get_reminder_next_iteration(self) -> str:
@@ -307,8 +307,8 @@ class Reminders(commands.Cog):
                 view = CloseNowView(post_author_id, time_ago="3 days")
                 view.stop()
 
-                await post.send(view=view)
-                self.bot.add_to_reminder_caches(post.id)
+                msg = await post.send(view=view)
+                self.bot.add_to_reminder_caches(post.id, message_id=msg.id)
                 continue
 
             # from here on, we already know last_message is (> 1d ago) but (< 3d ago)
@@ -324,8 +324,8 @@ class Reminders(commands.Cog):
             view = CloseNowView(post_author_id, time_ago="24 hours")
             view.stop()
 
-            await post.send(view=view)
-            self.bot.add_to_reminder_caches(post.id)
+            msg = await post.send(view=view)
+            self.bot.add_to_reminder_caches(post.id, message_id=msg.id)
             
     @commands.Cog.listener('on_message')
     async def remove_inactive_post(self, message: discord.Message):
@@ -343,14 +343,39 @@ class Reminders(commands.Cog):
                 self.bot.remove_post_from_reminded(message.channel.id)
 
 
+    async def edit_reminder_message(self, message: discord.Message) -> None:
+        view = ui.LayoutView.from_message(message)
+        for children in view.walk_children():
+            if isinstance(children, ui.TextDisplay):
+                children.content = f"~~{children.content}~~\n\n**Auto closed after inactivity, use </unsolve:{await self.bot.get_unsolve_id()}> to re-open post.**"
+            elif isinstance(children, ui.Button):
+                children.disabled = True
+        await message.edit(view=view)
+
+
+    async def get_or_fetch_message(self, post_id: int, message_id: int) -> discord.Message | None:
+        """
+        Fetching will suppress discord.NotFound and return ``None``.
+        """
+        for elem in reversed(self.bot._connection._messages): # type: ignore
+            if elem.id == message_id:
+                return elem
+
+        post = self.bot.get_partial_messageable(post_id)
+        try:
+            return await post.fetch_message(message_id)
+        except discord.NotFound:
+            pass
+
+
     async def close_inactive_posts(self):
-        for post_id, inserted_at in tuple(self.bot.inactive_posts.items()): # tuple to avoid modifying while iterating through the dictionary
+        for post_id, msg_id in tuple(self.bot.inactive_posts.items()): # tuple to avoid modifying while iterating through the dictionary
             # only close posts that have been inactive for > 1 day
-            if not check_time_more_than(inserted_at, timedelta(days=1)):
+            if not check_time_more_than(snowflake_time(msg_id).timestamp(), timedelta(days=1)):
                 continue
 
             try:
-                post = self.bot.get_channel(post_id) or await self.bot.fetch_channel(post_id)
+                post: discord.Thread = self.bot.get_channel(post_id) or await self.bot.fetch_channel(post_id) # type: ignore
             except discord.NotFound:
                 self.bot.clear_from_global_cache(post_id)
                 continue
@@ -365,14 +390,19 @@ class Reminders(commands.Cog):
                 if appeal in post.applied_tags:
                     tags.append(appeal)
                 action_id = generate_random_id()
+
+                message = await self.get_or_fetch_message(post_id, msg_id)
+                if message is not None:
+                    await self.edit_reminder_message(message)
                 try:
                     await post.edit(archived=True, 
                                     reason=f"ID: {action_id}. Post inactive for too long.", 
                                     applied_tags=tags) # type: ignore
                 except discord.HTTPException:
                     continue
-                await self.bot.send_log(ALERTS_THREAD_ID, action_id=action_id, post_mention=post.mention, tags=tags, 
-                                           context=f"Close inactive post")
+                await self.bot.send_log(ALERTS_THREAD_ID, action_id=action_id, 
+                                        post_mention=post.mention, tags=tags, 
+                                        context=f"Close inactive post")
                 self.bot.clear_from_global_cache(post_id)
 
 

@@ -91,8 +91,12 @@ class GlobalCacheModal(ui.Modal):
 
         self.post_to_debug = ui.Label(text="Post ID", description="The ID of the post you want to debug, if applicable",
                                  component=ui.TextInput(required=False, max_length=25))
+        
         self.owner_input = ui.Label(text="RTDR Owner ID", description="This is only needed if you want add a post to RTDR",
                                  component=ui.UserSelect(max_values=1, min_values=1, required=False))
+
+        self.msg_id_input = ui.Label(text="Message ID", description="This is only needed if you want add a post to INACTIVE_POSTS",
+                                 component=ui.TextInput(required=False, max_length=25))
 
         options = [CheckboxGroupOption(label="Check in cache", value="check"), CheckboxGroupOption(label="Add to cache", value="add"),
                    CheckboxGroupOption(label="Remove from cache", value="remove"), CheckboxGroupOption(label="Clear cache", value="clear"),
@@ -102,14 +106,17 @@ class GlobalCacheModal(ui.Modal):
         self.debug_type = ui.Label(text="Debug Type", component=check_box)
 
         self.add_item(self.post_to_debug)
-        if self.cache_type == "RTDR":
+        if cache_type == "RTDR":
             self.add_item(self.owner_input)
+        elif cache_type == 'INACTIVE_POSTS':
+            self.add_item(self.msg_id_input)
         self.add_item(self.debug_type)
 
     async def on_submit(self, interaction: discord.Interaction[SHBot]):
         await interaction.response.defer(ephemeral=True)
         assert(isinstance(self.post_to_debug.component, ui.TextInput))
         assert(isinstance(self.owner_input.component, ui.UserSelect))
+        assert(isinstance(self.msg_id_input.component, ui.TextInput))
         assert(isinstance(self.debug_type.component, ui.CheckboxGroup))
 
         debug_type: Literal['clear', 'view', 'add', 'remove', 'check'] = self.debug_type.component.values[0] # type: ignore
@@ -164,9 +171,17 @@ class GlobalCacheModal(ui.Modal):
 
             if self.cache_type == 'REMINDED':
                 interaction.client.add_post_to_reminded(post_id)
+                await interaction.followup.send(f"Successfully added <#{post_id}> to {self.cache_type} cache.", ephemeral=True)
             else:
-                cache[post_id] = int(datetime.now(UTC).timestamp())
-            await interaction.followup.send(f"Successfully added <#{post_id}> to {self.cache_type} cache.", ephemeral=True)
+                msg_id_str = self.msg_id_input.component.value
+                try:
+                    msg_id = int(msg_id_str)
+                except ValueError:
+                    await interaction.followup.send(f"`{msg_id_str}` is not a valid ID!", ephemeral=True)
+                    return
+                cache[post_id] = msg_id
+                message_mention = f"https://discord.com/channels/{interaction.guild_id}/{post_id}/{msg_id}"
+                await interaction.followup.send(f"Successfully added <#{post_id}> ({message_mention}) to {self.cache_type} cache.", ephemeral=True)
         elif debug_type == "remove":
             try:
                 if isinstance(cache, set):

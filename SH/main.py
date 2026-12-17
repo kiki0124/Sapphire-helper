@@ -10,7 +10,6 @@ import unittest, test_functions
 from pathlib import Path
 import time
 from aiocache import cached
-from datetime import datetime, UTC
 from traceback import print_exception
 
 from typing import Literal, TYPE_CHECKING
@@ -192,19 +191,6 @@ class SHBot(commands.Bot):
         """
         self.rtdr_posts.pop(thread_id, None)
 
-
-    def add_to_inactive_posts(self, thread_id: int, *, timestamp: int | None = None) -> None:
-        """
-        Adds a post to the `inactive_posts` cache and store the time it was inserted at.
-
-        Parameters
-        ----------
-        `timestamp`: `int`
-            When the post is added to cache. Defaults to the current timestamp.
-        """
-        timestamp = timestamp or int(datetime.now(UTC).timestamp())
-        self.inactive_posts[thread_id] = timestamp
-
     def remove_from_inactive_posts(self, thread_id: int) -> None:
         """
         Removes a post from the `inactive_posts` cache
@@ -229,14 +215,21 @@ class SHBot(commands.Bot):
         self.reminded_posts.discard(thread_id)
 
 
-    def add_to_reminder_caches(self, thread_id: int, *, timestamp: int | None = None) -> None:
+    def add_to_reminder_caches(self, thread_id: int, *, message_id: int) -> None:
         """
         Helper function to add to reminder-related caches:
         - reminded_posts
         - inactive_posts
+
+        Parameters
+        ----------
+        thread_id: ``int``
+            The post/thread ID.
+        message_id: ``int``
+            The message ID of the reminder message.
         """
         self.reminded_posts.add(thread_id)
-        self.add_to_inactive_posts(thread_id, timestamp=timestamp)
+        self.inactive_posts[thread_id] = message_id
 
     def clear_from_reminder_caches(self, thread_id: int) -> None:
         """
