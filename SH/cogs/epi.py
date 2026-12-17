@@ -150,11 +150,7 @@ class EpiDisableView(ui.View):
             thread = self.bot.get_channel(thread_id)
             if not isinstance(thread, discord.Thread):
                 continue
-
-            try:
-                msg = utils_find(lambda msg: msg.id == message_id, reversed(self.bot.cached_messages)) or await thread.fetch_message(message_id)
-            except discord.HTTPException:
-                continue
+            msg = thread.get_partial_message(message_id)
 
             if not view.is_finished():
                 view.stop()
