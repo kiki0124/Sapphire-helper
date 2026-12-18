@@ -421,19 +421,19 @@ class Utility(commands.Cog):
             "low": "We'll take care of this when we have time and if there are no higher-priority bugs.",
             "medium": "We'll probably get to this in about 1-2 weeks, unless something more urgent comes up.",
             "high": "We'll fix this as soon as we can.",
-            "special issue": "User specific issue"
         }
-        view = ui.LayoutView()
-        title = f"### The development team has added this bug to their tracking list"
 
+        view = ui.LayoutView()
         container = ui.Container(
-            ui.TextDisplay(title),
+            ui.TextDisplay(f"## The development team has added this bug to their tracking list"),
+            ui.Separator(),
             ui.TextDisplay(f"**Priority**\n- {priority}"),
             accent_colour=0xE88802
         )
 
-        if priority.casefold() != "special issue":
-            container.add_item(ui.TextDisplay(f"\n**When is this issue expected to be resolved?**\n- {priority_texts.get(priority.casefold())}"))
+        text = priority_texts.get(priority.casefold())
+        if text is not None:
+            container.add_item(ui.TextDisplay(f"\n**When is this issue expected to be resolved?**\n- {text}"))
         view.add_item(container)
         await interaction.response.send_message(view=view)
 
