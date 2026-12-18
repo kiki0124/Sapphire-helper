@@ -113,7 +113,7 @@ class ndr_options_buttons(ui.View):
         container = ui.Container(
             ui.TextDisplay("### Marked as *needs-dev-review*"),
             ui.Separator(),
-            ui.TextDisplay("-# Please be patient, the development team will review this when they can."),
+            ui.TextDisplay("-# The development team will take a look at it as soon as possible."),
             accent_color=discord.Colour.brand_red()
         )
         view = ui.LayoutView().add_item(container)
